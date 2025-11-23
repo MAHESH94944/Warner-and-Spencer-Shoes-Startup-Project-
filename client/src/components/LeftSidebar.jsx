@@ -1,10 +1,10 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import styled from 'styled-components';
-import { sidebarLinks, adminSidebarLinks } from '../utils/constants';
-import { useLogout } from '../utils/customHooks';
-import { mobile } from '../responsive';
+import React from "react";
+import { NavLink } from "react-router-dom";
+import { useSelector } from "react-redux";
+import styled from "styled-components";
+import { sidebarLinks, adminSidebarLinks } from "../utils/constants";
+import { useLogout } from "../utils/customHooks";
+import { mobile } from "../responsive";
 const LeftSidebar = ({ admin }) => {
   const { userInfo } = useSelector((state) => state.user);
   const { handleLogout } = useLogout();
@@ -18,14 +18,15 @@ const LeftSidebar = ({ admin }) => {
       </UserTitle>
       {mapValue?.map((link) => {
         const { name, id, icon, path, handler } = link;
+        const key = id ?? path ?? name;
         return (
-          <LinksContainer key={id}>
+          <LinksContainer key={key}>
             <SidebarLink>
               <NavLink
-                activeclassname='active'
+                activeclassname="active"
                 style={{
-                  display: 'flex',
-                  width: '100%',
+                  display: "flex",
+                  width: "100%",
                 }}
                 to={`${path}`}
                 onClick={() => handler && handleLogout()}
@@ -49,7 +50,7 @@ const Wrapper = styled.div`
   height: 75vh;
   transition: all 0.3s;
   border-radius: 0.25rem;
-  ${mobile({ display: 'none' })}
+  ${mobile({ display: "none" })}
 `;
 
 const UserTitle = styled.h2`

@@ -1,12 +1,12 @@
-import React from 'react';
-import styled from 'styled-components';
+import React from "react";
+import styled from "styled-components";
 
 const Footer = () => {
   return (
     <Wrapper>
       <Container>
         <div>
-          SneakersShop <br />
+          Warner and Spencer Shoes <br />
           2022 &copy; All Rights Reserved.
         </div>
       </Container>

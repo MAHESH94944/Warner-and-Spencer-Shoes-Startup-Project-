@@ -1,7 +1,7 @@
-import Product from '../../models/Product.js';
-import { UserInputError } from 'apollo-server';
-import Cart from '../../models/Cart.js';
-import { auth } from '../../utils/auth.js';
+import Product from "../../models/Product.js";
+import { UserInputError } from "apollo-server";
+import Cart from "../../models/Cart.js";
+import { auth } from "../../utils/auth.js";
 
 export const cart = {
   Query: {
@@ -9,7 +9,7 @@ export const cart = {
       const user = await auth(context);
       const cart = await Cart.findOne({ userId: user._id });
       if (!cart) {
-        throw new UserInputError('No user cart.');
+        throw new UserInputError("No user cart.");
       }
       return { ...cart._doc, user };
     },
@@ -28,16 +28,16 @@ export const cart = {
       );
 
       if (!product) {
-        throw new UserInputError('No product found');
+        throw new UserInputError("No product found");
       }
       if (!product.size.includes(size)) {
-        throw new UserInputError('You must select size');
+        throw new UserInputError("You must select size");
       }
       if (existItem?.size.includes(size)) {
-        throw new UserInputError('Invalid size');
+        throw new UserInputError("Invalid size");
       }
       if (productPrice !== product.price) {
-        throw new UserInputError('Wrong Info');
+        throw new UserInputError("Wrong Info");
       }
 
       if (existCart) {
@@ -47,10 +47,13 @@ export const cart = {
           productPrice,
         });
       } else {
-        return new Cart({
+        // ensure cartProducts is an array when creating new Cart
+        const c = new Cart({
           userId,
-          cartProducts: { size, productId, productPrice },
-        }).save();
+          cartProducts: [{ size, productId, productPrice }],
+        });
+        await c.save();
+        return { ...c._doc };
       }
 
       await existCart.save();
@@ -62,10 +65,10 @@ export const cart = {
       const cart = await Cart.findOne({ userId: userAuth._id });
 
       if (userAuth?._id.toString() !== cart?.userId.toString()) {
-        throw new UserInputError('Permission denied!');
+        throw new UserInputError("Permission denied!");
       }
       if (!cart) {
-        throw new UserInputError('Bad Input!');
+        throw new UserInputError("Bad Input!");
       }
 
       cart.cartProducts = cart.cartProducts.filter(

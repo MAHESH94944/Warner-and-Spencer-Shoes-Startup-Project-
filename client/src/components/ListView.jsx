@@ -1,8 +1,8 @@
-import React from 'react';
-import styled from 'styled-components';
-import StarIcon from '@mui/icons-material/Star';
-import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
-import { Link } from 'react-router-dom';
+import React from "react";
+import styled from "styled-components";
+import StarIcon from "@mui/icons-material/Star";
+import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
+import { Link } from "react-router-dom";
 const ListView = ({ data, filteredProducts }) => {
   return (
     <Wrapper>
@@ -15,9 +15,9 @@ const ListView = ({ data, filteredProducts }) => {
               <InfoContainer>
                 <Title>{title}</Title>
 
-                <Price>${price}</Price>
+                <Price>₹{price}</Price>
                 <RatesContainer>
-                  <StarIcon style={{ width: '8%' }} /> {rates}
+                  <StarIcon style={{ width: "8%" }} /> {rates}
                   /5.0
                 </RatesContainer>
               </InfoContainer>
@@ -26,7 +26,7 @@ const ListView = ({ data, filteredProducts }) => {
                   <Button>
                     Buy
                     <AddShoppingCartIcon
-                      style={{ color: 'var(--clr-primary)', fontSize: '18px' }}
+                      style={{ color: "var(--clr-primary)", fontSize: "18px" }}
                     />
                   </Button>
                 </Link>

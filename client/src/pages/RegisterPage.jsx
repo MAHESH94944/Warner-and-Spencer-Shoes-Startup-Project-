@@ -1,21 +1,21 @@
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
-import styled from 'styled-components';
-import { useMutation } from '@apollo/client';
-import { useDispatch } from 'react-redux';
-import { useForm } from '../utils/customHooks';
-import { Logo } from '../components';
-import { REGISTER_USER } from '../graphql/Mutations/userMutations';
-import Loading from '../assets/mui/Loading';
-import MuiError from '../assets/mui/Alert';
-import { loginUser } from '../features/userSlice';
+import { Link } from "react-router-dom";
+import { useState } from "react";
+import styled from "styled-components";
+import { useMutation } from "@apollo/client";
+import { useDispatch } from "react-redux";
+import { useForm } from "../utils/customHooks";
+import { Logo } from "../components";
+import { REGISTER_USER } from "../graphql/Mutations/userMutations";
+import Loading from "../assets/mui/Loading";
+import MuiError from "../assets/mui/Alert";
+import { loginUser } from "../features/userSlice";
 
 const RegisterPage = () => {
   const initialState = {
-    username: '',
-    password: '',
-    email: '',
-    confirmedPassword: '',
+    username: "",
+    password: "",
+    email: "",
+    confirmedPassword: "",
   };
 
   const [errors, setErrors] = useState({});
@@ -29,12 +29,29 @@ const RegisterPage = () => {
 
   const [register, { loading, error }] = useMutation(REGISTER_USER, {
     onCompleted({ register }) {
-      localStorage.setItem('jwtToken', register.token);
+      localStorage.setItem("jwtToken", register.token);
       dispatch(loginUser(register));
-      setErrors('');
+      setErrors("");
     },
     onError(err) {
-      setErrors(err.graphQLErrors[0].extensions.errors);
+      // Guard against network errors or unexpected shapes
+      const graphQLError =
+        err && err.graphQLErrors && err.graphQLErrors[0]
+          ? err.graphQLErrors[0]
+          : null;
+      const extensions =
+        graphQLError && graphQLError.extensions
+          ? graphQLError.extensions
+          : null;
+      const serverErrors =
+        extensions && extensions.errors ? extensions.errors : null;
+      if (serverErrors) {
+        setErrors(serverErrors);
+      } else if (err && err.networkError) {
+        setErrors({ general: "Network error. Please try again later." });
+      } else {
+        setErrors({ general: err?.message || "An error occurred" });
+      }
     },
     variables: values,
   });
@@ -45,65 +62,65 @@ const RegisterPage = () => {
   return (
     <Wrapper>
       <Container>
-        <div className='logo'>
+        <div className="logo">
           <Logo />
         </div>
         <Title>Register</Title>
         <Form onSubmit={onSubmit}>
           {loading && <Loading />}
-          {error?.message === 'Failed to fetch' && (
+          {error?.message === "Failed to fetch" && (
             <MuiError
-              value={'Something went wrong, Try again later'}
-              type='error'
+              value={"Something went wrong, Try again later"}
+              type="error"
             />
           )}
           <Label>Email</Label>
           <Input
-            type='email'
-            name='email'
-            value={values.email || ''}
+            type="email"
+            name="email"
+            value={values.email || ""}
             onChange={onChange}
             // className={errors.email ? 'error' : ''}
           />
           <Label>Username</Label>
           <Input
-            type='text'
-            name='username'
-            value={values.username || ''}
+            type="text"
+            name="username"
+            value={values.username || ""}
             onChange={onChange}
             // className={errors.username ? 'error' : ''}
           />
           <Label>Password</Label>
           <Input
-            type='password'
-            name='password'
-            value={values.password || ''}
+            type="password"
+            name="password"
+            value={values.password || ""}
             onChange={onChange}
             // className={errors.password ? 'error' : ''}
           />
           <Label>Confirmed Password</Label>
           <Input
-            type='password'
-            name='confirmedPassword'
-            value={values.confirmedPassword || ''}
+            type="password"
+            name="confirmedPassword"
+            value={values.confirmedPassword || ""}
             onChange={onChange}
             // className={errors.confirmedPassword ? 'error' : ''}
           />
-          <Button type='submit'>Submit</Button>
+          <Button type="submit">Submit</Button>
         </Form>
 
         <Member>
           Already a member?
-          <Link to='/login'>
+          <Link to="/login">
             <span> Login</span>
           </Link>
         </Member>
-        <Link to='/'>
+        <Link to="/">
           <BackHome>Back home</BackHome>
         </Link>
         {errors &&
           Object.values(errors)?.map((err, index) => (
-            <MuiError value={err} type='error' key={index} />
+            <MuiError value={err} type="error" key={index} />
           ))}
       </Container>
     </Wrapper>

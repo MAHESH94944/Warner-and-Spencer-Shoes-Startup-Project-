@@ -1,4 +1,4 @@
-import { gql } from '@apollo/client';
+import { gql } from "@apollo/client";
 
 const GET_USER_ORDER = gql`
   query {
@@ -6,6 +6,16 @@ const GET_USER_ORDER = gql`
       id
       purchasedBy
       datePurchased
+      status
+      payment {
+        mode
+        status
+      }
+      statusHistory {
+        status
+        note
+        updatedAt
+      }
       orderProducts {
         productId
         productPrice

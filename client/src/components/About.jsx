@@ -9,7 +9,7 @@ const About = () => {
       <AboutContainer>
         <Title>
           <Logo src={logo} />
-          About SneakersShop
+          About WARNER AND SPENCER Shop
         </Title>
         <Info>
           Lorem ipsum dolor sit amet consectetur adipisicing elit

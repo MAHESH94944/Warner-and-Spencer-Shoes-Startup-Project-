@@ -1,4 +1,4 @@
-import { gql } from 'apollo-server-express';
+import { gql } from "apollo-server-express";
 
 export const typeDefs = gql`
   scalar Date
@@ -31,6 +31,7 @@ export const typeDefs = gql`
     getDefaultTopPicks: [Product]!
     getUserCart: Cart!
     getUserOrders: [Order]!
+    getAllOrders: [Order]!
   }
 
   input ProductsFiltersInput {
@@ -95,6 +96,28 @@ export const typeDefs = gql`
     orderProducts: [CartProducts!]!
     datePurchased: Date
     id: ID
+    status: String
+    statusHistory: [OrderStatusHistory]
+    purchaser: User
+    payment: OrderPayment
+    createdAt: String
+    updatedAt: String
+  }
+
+  type OrderStatusHistory {
+    status: String
+    updatedBy: ID
+    note: String
+    updatedAt: String
+  }
+
+  type OrderPayment {
+    mode: String
+    status: String
+    razorpayOrderId: String
+    razorpayPaymentId: String
+    razorpaySignature: String
+    amount: Float
   }
 
   type CartProducts {
@@ -102,6 +125,10 @@ export const typeDefs = gql`
     size: [Float!]!
     productPrice: Int!
     id: ID
+    title: String
+    image: String
+    brand: String
+    color: [String]
   }
 
   input RegisterInput {
@@ -164,6 +191,12 @@ export const typeDefs = gql`
     ): Cart!
     deleteProductFromCart(id: ID!): Cart!
     createProductReview(productId: ID!, userRate: Int!): Product!
-    createOrder: Order!
+    createOrder(paymentMode: String): Order!
+    createOrderWithPayment(
+      razorpayOrderId: String!
+      razorpayPaymentId: String!
+      razorpaySignature: String!
+    ): Order!
+    updateOrderStatus(orderId: ID!, status: String!): Order!
   }
 `;

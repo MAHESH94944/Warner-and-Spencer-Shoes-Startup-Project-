@@ -1,38 +1,40 @@
-import { useMutation, useQuery } from '@apollo/client';
-import React from 'react';
-import { useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
-import styled from 'styled-components';
-import MuiError from '../assets/mui/Alert';
-import Loading from '../assets/mui/Loading';
-import { Navbar, OrderSum } from '../components';
-import CartItems from '../components/CartItems';
+import { useMutation, useQuery } from "@apollo/client";
+import React from "react";
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+import styled from "styled-components";
+import MuiError from "../assets/mui/Alert";
+import Loading from "../assets/mui/Loading";
+import { Navbar, OrderSum } from "../components";
+import CartItems from "../components/CartItems";
 
-import { CREATE_ORDER } from '../graphql/Mutations/orderMutation';
-import { GET_USER_CART } from '../graphql/Queries/cartQueries';
-import { GET_USER_ORDER } from '../graphql/Queries/orderQueries';
-import { GET_PRODUCTS } from '../graphql/Queries/productQueries';
-import { mobile } from '../responsive';
-import { validateShippingAddress } from '../utils/validators';
+import { CREATE_ORDER } from "../graphql/Mutations/orderMutation";
+import { GET_USER_CART } from "../graphql/Queries/cartQueries";
+import { GET_USER_ORDER } from "../graphql/Queries/orderQueries";
+import { GET_PRODUCTS } from "../graphql/Queries/productQueries";
+import { mobile } from "../responsive";
+import { validateShippingAddress } from "../utils/validators";
 
 const OrderPage = () => {
   const { userInfo, isLoading } = useSelector((state) => state.user);
   const navigate = useNavigate();
 
+  const API_BASE = process.env.REACT_APP_SERVER_URL || "http://localhost:5000";
   const { loading, data } = useQuery(GET_USER_CART, {
     variables: { userId: userInfo?.id },
   });
   const cartProducts = data?.getUserCart.cartProducts;
 
-  const { city, address, country, postalCode, phoneNumber } =
+  const { address, city, country, postalCode, phoneNumber } =
     !isLoading && userInfo?.shippingAddress;
+  // validateShippingAddress expects (address, city, phoneNumber, postalCode, country)
   const { errors } = validateShippingAddress(
-    city,
     address,
-    country,
+    city,
+    phoneNumber,
     postalCode,
-    phoneNumber
+    country
   );
   const errorsLength = Object.keys(errors).length;
 
@@ -53,14 +55,17 @@ const OrderPage = () => {
       ],
     });
 
+  // We verify online payments via the server /api/razorpay/verify endpoint
+  const [isProcessing, setIsProcessing] = React.useState(false);
+
   useEffect(() => {
     if (data?.getUserCart.cartProducts.length < 1) {
-      navigate('/history');
+      navigate("/history");
     }
   }, [data?.getUserCart, navigate]);
 
   return (
-    <div className='section-center'>
+    <div className="section-center">
       <Navbar />
       <Wrapper>
         {loading ? (
@@ -69,13 +74,13 @@ const OrderPage = () => {
           <Loading />
         ) : orderError ? (
           <MuiError
-            type='error'
-            value={'Something went wrong, Please try again later..'}
+            type="error"
+            value={"Something went wrong, Please try again later.."}
           />
         ) : errorsLength > 0 ? (
           <ErrorContainer>
-            <MuiError type='error'>{errors.general}</MuiError>
-            <Link className='shipping_link' to='/shipping'>
+            <MuiError type="error">{errors.general}</MuiError>
+            <Link className="shipping_link" to="/shipping">
               <Button>Go to profile</Button>
             </Link>
           </ErrorContainer>
@@ -97,10 +102,160 @@ const OrderPage = () => {
             </Container>
             <OrderSummary>
               <OrderSum
-                onClick={() => completeOrder()}
+                onClick={() => {}}
                 cartProducts={cartProducts}
                 orderPage
               />
+              <PaymentOptions>
+                <PaymentRow>
+                  <label>
+                    <input
+                      type="radio"
+                      name="payment"
+                      value="cod"
+                      defaultChecked
+                    />{" "}
+                    Cash on Delivery
+                  </label>
+                </PaymentRow>
+                <PaymentRow>
+                  <label>
+                    <input type="radio" name="payment" value="online" /> Pay
+                    Online
+                  </label>
+                </PaymentRow>
+                <SmallNote>
+                  Select payment method and click Complete Order.
+                </SmallNote>
+                <Button
+                  onClick={async () => {
+                    const checked = document.querySelector(
+                      'input[name="payment"]:checked'
+                    );
+                    const method = checked ? checked.value : "cod";
+                    try {
+                      if (method === "cod") {
+                        await completeOrder({
+                          variables: { paymentMode: "cod" },
+                        });
+                        navigate("/history");
+                        return;
+                      }
+
+                      // Online payment flow
+                      const token = localStorage.getItem("jwtToken");
+                      // compute price same as OrderSum
+                      const originalPriceCalculated = cartProducts?.reduce(
+                        (acc, val) => Number(acc) + Number(val.productPrice),
+                        0
+                      );
+                      const deliveryTax = 10.0;
+                      const salesTax = 5.0;
+                      const totalPriceCalculated =
+                        originalPriceCalculated + deliveryTax + salesTax;
+
+                      const receipt = `rcpt_${userInfo?.id}_${Date.now()}`;
+                      const createRes = await fetch(
+                        `${API_BASE}/api/razorpay/create-order`,
+                        {
+                          method: "POST",
+                          headers: {
+                            "Content-Type": "application/json",
+                            Authorization: token ? `Bearer ${token}` : "",
+                          },
+                          body: JSON.stringify({
+                            amount: totalPriceCalculated,
+                            receipt,
+                          }),
+                        }
+                      );
+                      const createJson = await createRes.json();
+                      if (!createJson.success)
+                        throw new Error(
+                          createJson.error || "Failed to create order"
+                        );
+                      const rOrder = createJson.order;
+                      const localOrderId = createJson.localOrderId;
+
+                      // load Razorpay script
+                      await new Promise((resolve, reject) => {
+                        if (document.getElementById("razorpay-script"))
+                          return resolve();
+                        const script = document.createElement("script");
+                        script.id = "razorpay-script";
+                        script.src =
+                          "https://checkout.razorpay.com/v1/checkout.js";
+                        script.onload = resolve;
+                        script.onerror = reject;
+                        document.body.appendChild(script);
+                      });
+
+                      const keyRes = await fetch(
+                        `${API_BASE}/api/razorpay-key`
+                      );
+                      const keyJson = await keyRes.json();
+                      const key = keyJson.key;
+
+                      const options = {
+                        key,
+                        amount: rOrder.amount,
+                        currency: rOrder.currency,
+                        name: "Warner & Spencer Shoes",
+                        description: "Order payment",
+                        order_id: rOrder.id,
+                        handler: async function (response) {
+                          try {
+                            // verify with server and link to localOrderId
+                            const verifyRes = await fetch(
+                              `${API_BASE}/api/razorpay/verify`,
+                              {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                  Authorization: token ? `Bearer ${token}` : "",
+                                },
+                                body: JSON.stringify({
+                                  razorpay_payment_id:
+                                    response.razorpay_payment_id,
+                                  razorpay_order_id: response.razorpay_order_id,
+                                  razorpay_signature:
+                                    response.razorpay_signature,
+                                  localOrderId,
+                                }),
+                              }
+                            );
+                            const verifyJson = await verifyRes.json();
+                            if (!verifyJson.success)
+                              throw new Error(
+                                verifyJson.error || "Verification failed"
+                              );
+                            navigate("/history");
+                          } catch (err) {
+                            console.error("Payment verification failed", err);
+                          } finally {
+                            setIsProcessing(false);
+                          }
+                        },
+                        prefill: {
+                          name: userInfo?.firstName || userInfo?.username,
+                          email: userInfo?.email,
+                        },
+                        theme: { color: "#2b6cb0" },
+                      };
+
+                      const rzp = new window.Razorpay(options);
+                      rzp.open();
+                      // keep processing state until verify completes
+                      setIsProcessing(true);
+                    } catch (err) {
+                      console.error("Checkout error", err);
+                      setIsProcessing(false);
+                    }
+                  }}
+                >
+                  {isProcessing ? "Processing..." : "Complete Order"}
+                </Button>
+              </PaymentOptions>
             </OrderSummary>
           </LoadingContainer>
         )}
@@ -127,7 +282,7 @@ const Container = styled.div`
 const LoadingContainer = styled.div`
   display: flex;
   width: 100%;
-  ${mobile({ display: 'flex', flexDirection: 'column' })}
+  ${mobile({ display: "flex", flexDirection: "column" })}
 `;
 
 const OrderInfo = styled.div`
@@ -154,8 +309,8 @@ const CartContainer = styled.div`
     width: 2px;
   }
   ${mobile({
-    margin: '0 auto',
-    padding: '0',
+    margin: "0 auto",
+    padding: "0",
   })}
 `;
 
@@ -166,10 +321,10 @@ const OrderSummary = styled.div`
   padding: 6rem;
   flex-direction: column;
   ${mobile({
-    display: 'flex',
-    padding: '0',
-    justifyContent: 'center',
-    width: '100%',
+    display: "flex",
+    padding: "0",
+    justifyContent: "center",
+    width: "100%",
   })}
 `;
 const ErrorContainer = styled.div`
@@ -194,4 +349,24 @@ const Button = styled.button`
   &:hover {
     background-color: var(--clr-mocha-2);
   }
+`;
+
+const PaymentOptions = styled.div`
+  width: 100%;
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+`;
+const PaymentRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  label {
+    cursor: pointer;
+  }
+`;
+const SmallNote = styled.p`
+  color: #6b7280;
+  font-size: 13px;
 `;

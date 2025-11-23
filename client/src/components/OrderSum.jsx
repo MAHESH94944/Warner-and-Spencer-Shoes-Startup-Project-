@@ -1,7 +1,7 @@
-import React from 'react';
-import styled from 'styled-components';
-import Loading from '../assets/mui/Loading';
-import { Link } from 'react-router-dom';
+import React from "react";
+import styled from "styled-components";
+import Loading from "../assets/mui/Loading";
+import { Link } from "react-router-dom";
 
 const OrderSum = ({ cartProducts, loading, link, onClick, orderPage }) => {
   const deliveryTax = 10.0;
@@ -9,7 +9,7 @@ const OrderSum = ({ cartProducts, loading, link, onClick, orderPage }) => {
 
   const originalPriceCalculated = cartProducts?.reduce(
     (acc, val) => Number(acc) + Number(val.productPrice),
-    [0]
+    0
   );
 
   const totalPriceCalculated =
@@ -22,33 +22,35 @@ const OrderSum = ({ cartProducts, loading, link, onClick, orderPage }) => {
         <Loading />
       ) : (
         <Container
-          style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
+          style={{ width: "100%", display: "flex", flexDirection: "column" }}
         >
           <Title>Order Summary</Title>
           <Info>
             Original price
-            <span>${parseFloat(originalPriceCalculated)?.toFixed(2)}</span>
+            <span>₹{parseFloat(originalPriceCalculated)?.toFixed(2)}</span>
           </Info>
           <Info>
-            3 Items
-            <span>${parseFloat(originalPriceCalculated)?.toFixed(2)}</span>
+            {`${cartProducts?.length || 0} Items`}
+            <span>₹{parseFloat(originalPriceCalculated)?.toFixed(2)}</span>
           </Info>
           <Info>
-            Delivery<span>${deliveryTax.toFixed(2)}</span>
+            Delivery<span>₹{deliveryTax.toFixed(2)}</span>
           </Info>
           <Info>
-            Sales tax<span>${salesTax.toFixed(2)}</span>
+            Sales tax<span>₹{salesTax.toFixed(2)}</span>
           </Info>
           <hr />
           <TotalContainer>
             <TotalPrice>Total</TotalPrice>
-            <Price>${parseFloat(totalPriceCalculated)?.toFixed(2)}</Price>
+            <Price>₹{parseFloat(totalPriceCalculated)?.toFixed(2)}</Price>
           </TotalContainer>
-          <Link to='/order'>
-            <Button onClick={onClick}>
-              {orderPage ? 'Complete Order' : 'Proceed To Checkout'}
-            </Button>
-          </Link>
+          {!orderPage ? (
+            <Link to="/order">
+              <Button onClick={onClick}>
+                {orderPage ? "Complete Order" : "Proceed To Checkout"}
+              </Button>
+            </Link>
+          ) : null}
         </Container>
       )}
     </Wrapper>
